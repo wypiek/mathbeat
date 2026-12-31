@@ -129,7 +129,7 @@
 			<pre id="error"></pre>
 			<div id="canvas-container" title="Click to play">
 				<canvas id="canvas-main" width="1024" height="256" aria-label="Graph of the function"></canvas>
-				<div id="canvas-timecursor"></div>
+				<div id="canvas-timecursor" class="hidden"></div>
 				<div id="canvas-play" class="canvas-initial canvas-play">
 					<svg id="svg-canvas-play"><use xlink:href="#symbol-play"></use></svg>
 					<svg id="svg-canvas-pause"><use xlink:href="#symbol-pause"></use></svg>
@@ -215,7 +215,7 @@ M(i) = [0, 4, 7, 12][mod(i, 4)]</pre>
 								<li><strong>Combined:</strong> the line above the diagram.</li>
 								<li><strong>FFT (Fast Fourier Transform):</strong> a real-time frequency spectrum.</li>
 							</ul>
-							<p>Places where the formula has failed are red. Click on the graph to pause or to resume the playback.</p>
+							<p>Places where the formula has failed are red. Click on the graph to pause or to resume the playback. The graph is shown while the song is played or paused, and disappears when it is stopped.</p>
 						</div>
 						<div class="article-block">
 							<h3>🎛️ Control panel</h3>

@@ -25,6 +25,7 @@ export class Scope {
 		this.drawMode = 'Combined';
 		this.drawScale = 0; // Zoom: 0 for the whole graph, -1 for a half of it, 1 for twice as much
 		this.isPreview = true; // Show the graph ahead of the ball
+		this.isStopped = true; // Nothing is shown until the song is played, and after the stop
 
 		// Formula and its range
 		this.formula = null;
@@ -399,6 +400,14 @@ export class Scope {
 		ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
 		ctx.globalAlpha = 1;
 		ctx.clearRect(0, 0, width, height);
+		if(this.isStopped) {
+			// Prepare the graph in advance to show it at once when the playback starts
+			if(this.drawMode !== 'FFT') {
+				this.updateView(globalThis.mathbeat.getCurrentX());
+				this.calculateView();
+			}
+			return;
+		}
 		if(this.drawMode === 'FFT') {
 			this.drawFFT(ctx);
 			return;
@@ -559,6 +568,14 @@ export class Scope {
 		this.updateRange();
 	}
 
+	// Hide or show everything in the scope, except for the play button
+	setStopped(isStopped) {
+		this.isStopped = isStopped;
+		this.canvasPlayButton.classList.toggle('canvas-initial', isStopped);
+		this.toggleTimeCursor();
+		this.scheduleDraw();
+	}
+
 	// Stereo colors calculatinon
 	setStereoColors() {
 		const ch = this.colorChannels;
@@ -577,7 +594,8 @@ export class Scope {
 			this.viewWidth = viewWidth;
 			this.clearLayers();
 		}
-		this.canvasTimeCursor.classList.toggle('hidden', this.drawMode === 'FFT' || !this.isBallVisible);
+		this.canvasTimeCursor.classList.toggle('hidden',
+			this.isStopped || this.drawMode === 'FFT' || !this.isBallVisible);
 	}
 
 	// FFT coordinates pre-calculation

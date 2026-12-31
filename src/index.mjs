@@ -524,7 +524,7 @@ globalThis.mathbeat = new class {
 			scope.drawScale = scale || 0;
 			this.setScopeAdjustment(0);
 		}
-		scope.canvasPlayButton.classList.add('canvas-initial');
+		scope.setStopped(true);
 
 		// Update the worker with the new parameters
 		this.playbackSpeed = 1;
@@ -623,7 +623,7 @@ globalThis.mathbeat = new class {
 		this.updatePosition(this.xStart);
 		this.showTime();
 		this.sendData({ resetTime: true });
-		scope.canvasPlayButton.classList.add('canvas-initial');
+		scope.setStopped(true);
 		scope.clearCanvas();
 	}
 
@@ -649,7 +649,7 @@ globalThis.mathbeat = new class {
 		scope.canvasPlayButton.classList.toggle('canvas-play', !isPlaying);
 		scope.canvasPlayButton.classList.toggle('canvas-pause', isPlaying);
 		if(isPlaying) {
-			scope.canvasPlayButton.classList.remove('canvas-initial');
+			scope.setStopped(false);
 			if(this.audioCtx.state !== 'running') {
 				this.audioCtx.resume();
 			}
@@ -1059,7 +1059,7 @@ globalThis.mathbeat = new class {
 	// Move the ball
 	setX(x) {
 		this.updatePosition(Math.max(this.xStart, Math.min(this.xEnd, x)));
-		scope.canvasPlayButton.classList.remove('canvas-initial');
+		scope.setStopped(false);
 		scope.clearCanvas();
 		this.showTime();
 		this.sendData({ x });

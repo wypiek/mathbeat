@@ -1390,7 +1390,7 @@ button[name="close"] {
 	animation: blink 1s step-start 0s infinite;
 }
 
-.control-done {
+#control-link.control-done {
 	color: #7dff9b !important;
 }
 

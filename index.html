@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Write a math function, watch a ball roll along its graph and hear it: the height is the pitch">
+	<title>Mathbeat composer</title>
+	<link rel="shortcut icon" href="favicon.png">
+	<link rel="stylesheet" type="text/css" href="style.css">
+	<link rel="modulepreload" href="./build/audio-processor.mjs">
+	<script type="module" async src="./build/index.js"></script>
+	<script src="./build/theme.js"></script>
+</head>
+<body>
+	<main id="content">
+		<section id="container-fixed">
+			<div id="editor-container" aria-label="Code editor">
+				<div id="editor-default">
+					<svg class="loading-wait"><use xlink:href="#symbol-wait"></use></svg>
+				</div>
+			</div>
+			<div class="controls">
+				<div class="controls-group controls-grow">
+					<button id="control-counter-units" class="control-button" title="Units: x or seconds">x</button>
+					<input type="text" id="control-counter" class="control-text" value="0" title="Type the position to jump along the graph, then press Enter">
+				</div>
+				<div class="controls-group" title="Range of x: the ball rolls from the start to the end, then again from the start">
+					<input type="text" id="control-x-start" class="control-text control-range" value="−8" aria-label="Start of the graph">
+					<span class="control-text control-range-sign">…</span>
+					<input type="text" id="control-x-end" class="control-text control-range" value="8" aria-label="End of the graph">
+				</div>
+				<div class="controls-group">
+					<button id="control-cache-toggle" class="control-button" title="Toggle song caching">✔</button>
+					<span id="control-cache" class="control-indicator control-text" title="The amount of song cached ahead, in seconds">---</span>
+				</div>
+				<div class="controls-group">
+					<span id="control-lag" class="control-indicator control-text" title="Computing lag (freezes) factor">---</span>
+				</div>
+				<div class="controls-group">
+					<button id="control-stop" class="control-button" title="Stop and return to the start">
+						<svg><use xlink:href="#symbol-stop"></use></svg>
+					</button>
+					<button id="control-reset" class="control-button" title="Return to the start">
+						<svg><use xlink:href="#symbol-reset"></use></svg>
+					</button>
+				</div>
+				<div class="controls-group">
+					<button id="control-play-backward" class="control-button control-play" title="Play reverse">
+						<span class="control-fast-multiplier">1</span>
+						<svg class="svg-fast"><use xlink:href="#symbol-fast"></use></svg>
+						<svg class="svg-play"><use xlink:href="#symbol-play"></use></svg>
+					</button>
+					<button id="control-pause" class="control-button" title="Pause">
+						<svg><use xlink:href="#symbol-pause"></use></svg>
+					</button>
+					<button id="control-play-forward" class="control-button control-play" title="Play forward">
+						<span class="control-fast-multiplier">1</span>
+						<svg class="svg-fast"><use xlink:href="#symbol-fast"></use></svg>
+						<svg class="svg-play"><use xlink:href="#symbol-play"></use></svg>
+					</button>
+				</div>
+				<div class="controls-group">
+					<button id="control-scale-down" class="control-button" title="Zoom in the graph">
+						<svg><use xlink:href="#symbol-scaledown"></use></svg>
+					</button>
+					<div id="control-scale" class="control-button" title="Graph zoom factor. Click to reset.">1x</div>
+					<button id="control-scale-up" class="control-button" title="Zoom out the graph">
+						<svg><use xlink:href="#symbol-scaleup"></use></svg>
+					</button>
+				</div>
+				<div class="controls-group">
+					<select id="control-drawmode" class="control-select controls-grow" title="Drawing mode">
+						<option value="Points">Points</option>
+						<option value="Graph">Graph</option>
+						<option value="Diagram">Diagram</option>
+						<option value="Combined" selected>Combined</option>
+						<option value="FFT">FFT</option>
+					</select>
+				</div>
+				<div class="controls-group">
+					<select id="control-mode" class="control-select controls-grow" title="What the height of the graph means">
+						<option value="Pitch" selected>Pitch</option>
+						<option value="Notes">Notes</option>
+						<option value="Hertz">Hertz</option>
+						<option value="Waveform">Waveform</option>
+					</select>
+					<select id="control-wave" class="control-select" title="Wave shape of the sound">
+						<option value="Sine" selected>∿&emsp;&nbsp;Sine</option>
+						<option value="Triangle">△&emsp;&nbsp;Triangle</option>
+						<option value="Square">⊓&emsp;&nbsp;Square</option>
+						<option value="Saw">◿&emsp;&nbsp;Saw</option>
+						<option value="Organ">♫&emsp;&nbsp;Organ</option>
+					</select>
+				</div>
+				<div class="controls-group">
+					<input type="text" id="control-speed" class="control-text" value="2" title="Speed: how many units of x are passed per second. Type it, then press Enter">
+					<select id="control-speed-select" class="control-select" title="Select the speed (units of x per second)">
+						<option value="0.25">0.25 x/s</option>
+						<option value="0.5">0.5 x/s</option>
+						<option value="1">1 x/s</option>
+						<option value="2">2 x/s</option>
+						<option value="4">4 x/s</option>
+						<option value="8">8 x/s</option>
+						<option value="16">16 x/s</option>
+					</select>
+					<span id="control-srdivisor" class="control-text" title="Sample rate divisor: 1 is the best quality, increase it for heavy formulas">1</span>
+					<div id="control-srdivisor-buttons">
+						<button id="control-srdivisor-up" class="control-button" title="Increase the sample rate divisor">^</button>
+						<button id="control-srdivisor-down" class="control-button" title="Decrease the sample rate divisor">^</button>
+					</div>
+				</div>
+				<div class="controls-group">
+					<button id="control-link" class="control-button" title="Copy the song link">
+						<svg><use xlink:href="#symbol-link"></use></svg>
+					</button>
+					<button id="control-export" class="control-button" title="Export to WAV file">
+						<svg><use xlink:href="#symbol-download"></use></svg>
+					</button>
+					<button id="control-expand" class="control-button" title="Expand the code editor">
+						<svg><use xlink:href="#symbol-expand"></use></svg>
+					</button>
+					<span id="control-codesize" class="control-text" title="Code size in bytes"></span>
+				</div>
+				<div class="controls-group controls-grow">
+					<input id="control-volume" type="range" min="0" max="1" value=".5" step="any" title="Volume">
+				</div>
+			</div>
+			<pre id="error"></pre>
+			<div id="canvas-container" title="Click to play">
+				<canvas id="canvas-main" width="1024" height="256" aria-label="Graph of the function"></canvas>
+				<div id="canvas-timecursor"></div>
+				<div id="canvas-play" class="canvas-initial canvas-play">
+					<svg id="svg-canvas-play"><use xlink:href="#symbol-play"></use></svg>
+					<svg id="svg-canvas-pause"><use xlink:href="#symbol-pause"></use></svg>
+				</div>
+			</div>
+		</section>
+		<div id="container-scroll-wrapper">
+			<button id="scroll-btn-up" class="scroll-btn hidden" aria-label="Back to top">
+				<svg><use href="#symbol-arrow"></use></svg>
+			</button>
+			<button id="scroll-btn-down" class="scroll-btn" aria-label="To the end">
+				<svg><use href="#symbol-arrow"></use></svg>
+			</button>
+			<section id="container-scroll">
+				<div id="article-navigation">
+					<button class="article-button control-button article-button-selected" data-target="songs" title="Songs library">Songs</button>
+					<button class="article-button control-button" data-target="info" title="How to write formulas">Info</button>
+					<button class="article-button control-button" data-target="settings" title="Player settings">Settings</button>
+					<a class="control-button" href="https://dollchan.net/bytebeat/" title="Dollchan bytebeat composer, on which this player is based" target="_blank" rel="noopener">Bytebeat</a>
+					<a class="control-button" href="https://github.com/wypiek/mathbeat" title="Github repo" target="_blank" rel="noopener">Source</a>
+				</div>
+				<article id="info" class="article-container entry hidden">
+					<h2 class="article-title">About mathbeat</h2>
+					<section>
+						<div class="article-block">
+							<h3>📈 What is it?</h3>
+							<p>
+								Write a function <code>y = f(x)</code>. A ball rolls along its graph from left to right, and you hear how high it is: the higher the ball, the higher the sound. When the ball comes to the end, it starts again.
+							</p>
+							<p>
+								The idea and the notation come from the videos <a href="https://www.youtube.com/@Sound-Factory-x8t" target="_blank" rel="noopener">“Math functions you can hear” by Sound Factory</a>, and the player itself is a remake of the <a href="https://dollchan.net/bytebeat/" target="_blank" rel="noopener">Dollchan bytebeat composer</a> by SthephanShi.
+							</p>
+						</div>
+						<div class="article-block">
+							<h3>✏️ How to write formulas</h3>
+							<pre class="info-code">y = piecewise(v &lt; 0.8, M(j)/7.79, 0/0)
+v = mod(2 · x, 1)
+j = floor(2 · x)
+M(i) = [0, 4, 7, 12][mod(i, 4)]</pre>
+							<ul>
+								<li><strong>y</strong> is what you hear. Each line gives a name to a part of the formula, and the order of lines doesn't matter.</li>
+								<li><strong>x</strong> is the position of the ball. Its range and speed are set on the control panel.</li>
+								<li><strong>Silence:</strong> there is no sound where y has no value, for example <code>0/0</code> or <code>√(−1)</code>.</li>
+								<li><strong>Functions:</strong> <code>M(i) = …</code> can be used as <code>M(3)</code>, <code>M(j + 1)</code>. They can call themselves.</li>
+								<li><strong>Conditions:</strong> <code>a &lt; b</code> is equal to 1 if it is true, or to 0 if it is false. There are also <code>&gt; ≤ ≥ = ≠</code> and chains like <code>0 &lt; x &lt; 5</code>.</li>
+								<li><strong>Choice:</strong> <code>piecewise(condition, value, condition, value, …, otherwise)</code>, or the same with <code>{x &lt; 0: −x, x}</code>.</li>
+								<li><strong>Lists:</strong> <code>m = [60, 64, 67]</code>, then <code>m[0]</code> is the first item. <code>length(m)</code> is their number.</li>
+								<li><strong>Chords:</strong> instead of y write <code>y1 = …</code>, <code>y2 = …</code> up to 16 curves, and all of them will be played together.</li>
+								<li><strong>Stereo:</strong> <code>y = [left, right]</code>.</li>
+								<li><strong>Volume:</strong> <code>vol = …</code> from 0 to 1 for everything, <code>vol1</code>, <code>vol2</code>, … for each curve.</li>
+								<li><strong>Signs:</strong> <code>*</code> and <code>·</code>, <code>-</code> and <code>−</code>, <code>&lt;=</code> and <code>≤</code>, <code>x^2</code> and <code>x²</code>, <code>sqrt(x)</code> and <code>√x</code>, <code>abs(x)</code> and <code>|x|</code> are the same. You can omit the multiplication: <code>2x</code>, <code>3(x + 1)</code>.</li>
+								<li><strong>Comments:</strong> everything after <code>//</code> or <code>#</code> in a line is ignored.</li>
+							</ul>
+						</div>
+						<div class="article-block">
+							<h3>🧮 Functions and constants</h3>
+							<ul>
+								<li><strong>Trigonometry:</strong> <code>sin cos tan cot sec csc asin acos atan atan2 sinh cosh tanh asinh acosh atanh</code></li>
+								<li><strong>Rounding:</strong> <code>floor ceil round trunc frac</code>, and also <code>⌊x⌋ ⌈x⌉</code></li>
+								<li><strong>Powers and logarithms:</strong> <code>sqrt cbrt exp ln log2</code>, <code>log(x)</code> with base 10, <code>log(x, base)</code></li>
+								<li><strong>Other:</strong> <code>mod(a, b) abs sign min max clamp(x, min, max) hypot gcd lcm gamma ncr npr</code>, factorial <code>n!</code></li>
+								<li><strong>Sums:</strong> <code>sum(n, 1, 8, sin(n · x)/n)</code> adds up the expression for n from 1 to 8, <code>prod</code> multiplies it.</li>
+								<li><strong>Randomness:</strong> <code>random(n)</code> is a number from 0 to 1, always the same for the same n. <code>noise(n)</code> is a smooth random curve.</li>
+								<li><strong>Binary:</strong> <code>bitand bitor bitxor</code>, and <code>shift(x, −3)</code> instead of <code>x&gt;&gt;3</code> to bring your bytebeats here.</li>
+								<li><strong>Constants:</strong> <code>pi π tau e phi inf</code></li>
+							</ul>
+						</div>
+						<div class="article-block">
+							<h3>🎹 Playback modes</h3>
+							<ul>
+								<li><strong>Pitch:</strong> like in the videos, the frequency is <code>f0 · e^(0.45 · y)</code>, where f0 = 220 Hz. One semitone is <code>1/7.79</code>, that is why melodies are divided by 7.79. Write <code>f0 = 261.63</code> to change the frequency for y = 0.</li>
+								<li><strong>Notes:</strong> y is the number of a piano key as in MIDI: 60 is the middle C, 61 is C#, 72 is C of the next octave.</li>
+								<li><strong>Hertz:</strong> y is the frequency.</li>
+								<li><strong>Waveform:</strong> y is the sound wave itself, from −1 to 1, like in Floatbeat. Set the speed to 1, and x will be the time in seconds.</li>
+							</ul>
+						</div>
+						<div class="article-block">
+							<h3>♒ Graph modes</h3>
+							<ul>
+								<li><strong>Points:</strong> separate dots of the graph.</li>
+								<li><strong>Graph:</strong> a usual line.</li>
+								<li><strong>Diagram:</strong> the higher y is, the brighter the column. Fast changes make patterns.</li>
+								<li><strong>Combined:</strong> the line above the diagram.</li>
+								<li><strong>FFT (Fast Fourier Transform):</strong> a real-time frequency spectrum.</li>
+							</ul>
+							<p>Places where the formula has failed are red. Click on the graph to pause or to resume the playback.</p>
+						</div>
+						<div class="article-block">
+							<h3>🎛️ Control panel</h3>
+							<ul>
+								<li><strong>Position:</strong> click the <code>x</code> button to switch to seconds. Type a number and press <code>Enter</code> to jump there.</li>
+								<li><strong>Range:</strong> the start and the end of the graph. You can type <code>2pi</code> or <code>1/3</code>.</li>
+								<li><strong>Cache:</strong> how many seconds are already calculated ahead of the ball. It is filled while the playback is paused, and then during the first loop. Click <code>✔</code> to turn it off.</li>
+								<li><strong>Lag:</strong> it becomes red if the formula is too heavy to be calculated in time.</li>
+								<li><strong>Playback:</strong> stop, return to the start, play in reverse, pause, play forward. Click the play button again to go 2, 4, … 64 times faster.</li>
+								<li><strong>Zoom:</strong> <code>+</code> and <code>−</code>, click on the number to see the whole graph again.</li>
+								<li><strong>Wave:</strong> the timbre of the sound: sine, triangle, square, saw or organ.</li>
+								<li><strong>Speed:</strong> how many units of x are passed per second.</li>
+								<li><strong>Sample rate divisor:</strong> located next to the speed. If the formula is too heavy, increase it to calculate less points.</li>
+								<li><strong>Copy link:</strong> the whole song with its settings is saved in the link.</li>
+								<li><strong>Export:</strong> save the song as a WAV file.</li>
+								<li><strong>Expand:</strong> hide everything below the graph.</li>
+							</ul>
+						</div>
+					</section>
+				</article>
+				<article id="settings" class="article-container entry hidden">
+					<h2 class="article-title">Settings</h2>
+					<label class="settings-block">
+						<select id="control-theme-style" class="control-select" title="Player theme style">
+							<option value="Default Dark" selected>Default Dark</option>
+							<option value="Blue Dark">Blue Dark</option>
+							<option value="Cake Dark">Cake Dark</option>
+							<option value="Dusk Dark">Dusk Dark</option>
+							<option value="Green Dark">Green Dark</option>
+							<option value="Orange Dark">Orange Dark</option>
+							<option value="Purple Dark">Purple Dark</option>
+							<option value="Teal Dark">Teal Dark</option>
+							<option disabled>──────────</option>
+							<option value="Default Light">Default Light</option>
+							<option value="Blue Light">Blue Light</option>
+							<option value="Green Light">Green Light</option>
+						</select>
+						Theme style
+					</label>
+					<label class="settings-block">
+						<select id="control-code-style" class="control-select" title="Code highlight style">
+							<option value="Atom Dark" selected>Atom Dark</option>
+							<option value="Github Dark">Github Dark</option>
+							<option value="Github v2 Dark">Github v2 Dark</option>
+							<option value="Monokai">Monokai</option>
+							<option value="One Dark">One Dark</option>
+							<option value="Retro Green">Retro Green</option>
+							<option value="VSCode Dark">VSCode Dark</option>
+							<option disabled>──────────</option>
+							<option value="Atom Light">Atom Light</option>
+							<option value="Github Light">Github Light</option>
+							<option value="Github v2 Light">Github v2 Light</option>
+							<option value="One Light">One Light</option>
+							<option value="VSCode Light">VSCode Light</option>
+						</select>
+						Code highlight style
+					</label>
+					<label class="settings-block">
+						<input type="color" id="control-color-timecursor" class="control-color" title="Click to pick the color of the ball and cursor">
+						Ball and cursor color
+					</label>
+					<label class="settings-block">
+						<input type="color" id="control-color-waveform" class="control-color" title="Click to pick the graph color">
+						Graph color&nbsp;
+						<span id="control-color-waveform-info"></span>
+					</label>
+					<label class="settings-block">
+						<input type="color" id="control-color-diagram" class="control-color" title="Click to pick the Diagram color">
+						Diagram color&nbsp;
+						<span id="control-color-diagram-info"></span>
+					</label>
+					<label class="settings-block">
+						<select id="control-color-stereo" class="control-select" title="Color channels for the graph and diagram">
+							<option value="0">Left=R, Right=G+B</option>
+							<option value="1" selected>Left=G, Right=R+B</option>
+							<option value="2">Left=B, Right=R+G</option>
+						</select>
+						Colors for stereo channels&nbsp;
+					</label>
+					<label class="settings-block">
+						<input type="checkbox" id="control-autoplay">
+						Autoplay songs from the library
+					</label>
+					<label class="settings-block">
+						<input type="checkbox" id="control-preview">
+						Show the graph ahead of the ball
+					</label>
+					<label class="settings-block">
+						<input type="checkbox" id="control-signs">
+						Show math signs in formulas: · − ≤ ≥ ≠
+					</label>
+				</article>
+				<article id="songs" class="article-container entry">
+					<h2 class="article-title">Songs library</h2>
+					<label id="library-search-container">
+						<span class="library-search-icon">⌕</span>
+						<input type="text" id="library-search-input" placeholder="Type to search by name, author or description...">
+					</label>
+					<table id="filters-table" style="border-collapse: collapse;"><tbody>
+						<tr>
+							<td>Sorting:</td>
+							<td class="filter-container" data-type="sorting">
+								<button class="filter-button" title="Sort by author">author</button>
+								<button class="filter-button" title="Sort by date">date</button>
+							</td>
+						</tr>
+						<tr>
+							<td>Size:</td>
+							<td class="filter-container" data-type="size">
+								<button class="filter-button" title="All sizes">all</button>
+								<button class="filter-button" title="Less than 256 bytes">&lt;256</button>
+								<button class="filter-button" title="From 256 bytes to 1 KB">&lt;1k</button>
+								<button class="filter-button" title="More than 1 KB">big</button>
+							</td>
+						</tr>
+						<tr>
+							<td>Mode:</td>
+							<td class="filter-container" data-type="mode">
+								<button class="filter-button" title="All modes">all</button>
+								<button class="filter-button" title="The height is the pitch, like in the videos">Pitch</button>
+								<button class="filter-button" title="The height is the number of a note">Notes</button>
+								<button class="filter-button" title="The height is the frequency">Hertz</button>
+								<button class="filter-button" title="The height is the sound wave itself">Waveform</button>
+							</td>
+						</tr>
+						<tr>
+							<td>Tags:</td>
+							<td class="filter-container" data-type="tags">
+								<button class="filter-button" title="Several curves are played together">chords</button>
+								<button class="filter-button" title="Known melodies">cover</button>
+								<button class="filter-button" title="Beautiful graphs">drawing</button>
+								<button class="filter-button" title="Sound effects">effect</button>
+								<button class="filter-button" title="Ported from bytebeat">port</button>
+								<button class="filter-button" title="Left and right channels are different">stereo</button>
+								<button class="filter-button" title="From the videos">video</button>
+							</td>
+						</tr>
+					</tbody></table>
+				</article>
+				<div id="library-counter" class="entry" style="display: none;"></div>
+				<div id="library-expand-container" style="display: none;">
+					<label><input type="checkbox" id="library-expand-checkbox"> Expand all</label>
+				</div>
+				<div id="library-songs"></div>
+			</section>
+		</div>
+	</main>
+
+	<!-- Export to WAV Modal -->
+	<dialog id="export-wav-window" class="modal-container">
+		<form method="dialog" class="modal-form">
+			<div class="modal-header">
+				<span>Export to WAV</span>
+				<button type="button" id="export-wav-close" class="modal-close-button" title="Close">&times;</button>
+			</div>
+			<div class="modal-body">
+				<label class="modal-label">
+					<span>Start (<span id="export-wav-start-units">x</span>):</span>
+					<input type="number" id="export-wav-start" class="modal-input" value="0" step="any" required>
+				</label>
+				<div class="modal-presets">
+					<button type="button" id="export-wav-time-start" class="modal-button" title="Set the start of the graph">From start</button>
+					<button type="button" id="export-wav-time-current" class="modal-button" title="Set the current position of the ball">From Cursor</button>
+				</div>
+				<label class="modal-label">
+					<span>Duration (sec):</span>
+					<input type="number" id="export-wav-duration" class="modal-input" value="60" min="0.01" max="600" step="any" required>
+				</label>
+				<div class="modal-presets">
+					<button type="button" class="modal-button export-wav-duration-preset" data-loops="1">1 loop</button>
+					<button type="button" class="modal-button export-wav-duration-preset" data-loops="2">2 loops</button>
+					<button type="button" class="modal-button export-wav-duration-preset" data-loops="4">4 loops</button>
+					<button type="button" class="modal-button export-wav-duration-preset" data-dur="60">1m</button>
+				</div>
+				<label class="modal-label">
+					<span>Sample rate (Hz):</span>
+					<input type="number" id="export-wav-samplerate" class="modal-input" min="100" max="192000" step="1" required>
+				</label>
+				<div class="modal-presets">
+					<button type="button" class="modal-button export-wav-samplerate-preset" data-rate="22050">22.05kHz</button>
+					<button type="button" class="modal-button export-wav-samplerate-preset" data-rate="44100">44.1kHz</button>
+					<button type="button" class="modal-button export-wav-samplerate-preset" data-rate="48000">48kHz</button>
+				</div>
+				<label class="modal-label-checkbox">
+					<input type="checkbox" id="export-wav-normalize" class="modal-checkbox">
+					<span>Normalize volume (0 dB peak)</span>
+				</label>
+				<div id="export-progress-container" class="modal-progress-wrap" style="display: none;">
+					<div class="modal-progress-info">
+						<span id="export-progress-status">Rendering...</span>
+						<span id="export-progress-percent">0%</span>
+					</div>
+					<div class="modal-progress-bar-bg">
+						<div id="export-progress-bar-fill" class="modal-progress-bar-fill"></div>
+					</div>
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="button" id="export-wav-cancel" class="modal-button" title="Cancel">Cancel</button>
+				<button type="submit" id="export-wav-submit" class="modal-button modal-button-primary">Render &amp; Download</button>
+			</div>
+		</form>
+	</dialog>
+
+	<!-- SVG BUTTONS -->
+	<div id="svg-icons" style="height: 0; width: 0; overflow: hidden;">
+		<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+			<symbol viewBox="0 0 32 32" id="symbol-play">
+				<path d="m23 14.3-9-5.2c-1.3-.8-3 .2-3 1.7v10.4c0 1.5 1.7 2.5 3 1.7l9-5.2c1.3-.7 1.3-2.7 0-3.4z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-fast">
+				<path d="M17.3 11.7v8.6c0 1.7 2 2.6 3.3 1.5l5.3-4.3c1-.8 1-2.3 0-3.1l-5.3-4.3c-1.3-1-3.3-.1-3.3 1.6" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-pause">
+				<path d="M12.5 23c-1.1 0-2-.9-2-2V11c0-1.1.9-2 2-2s2 .9 2 2v10c0 1.1-.9 2-2 2zm7 0c-1.1 0-2-.9-2-2V11c0-1.1.9-2 2-2s2 .9 2 2v10c0 1.1-.9 2-2 2z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-stop">
+				<path d="M20.3 22.3h-8.5c-1.1 0-2-.9-2-2v-8.5c0-1.1.9-2 2-2h8.5c1.1 0 2 .9 2 2v8.5c0 1.1-.9 2-2 2z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-reset">
+				<path d="M11.8 22.3c-1.1 0-2-.9-2-2v-8.5c0-1.1.9-2 2-2s2 .9 2 2v8.5c0 1.1-.9 2-2 2zm10.5-10.6v8.6c0 1.7-2 2.6-3.3 1.6l-5.3-4.3c-1-.8-1-2.3 0-3.1l5.3-4.3c1.3-1.1 3.3-.2 3.3 1.5z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-download">
+				<path d="M16 20c-.5 0-1-.2-1.4-.6l-4.2-4.2c-.8-.8-.8-2 0-2.8.8-.8 2-.8 2.8 0l.8.8V9c0-1.1.9-2 2-2s2 .9 2 2v4.2l.8-.8c.8-.8 2-.8 2.8 0 .8.8.8 2 0 2.8l-4.2 4.2c-.4.4-.9.6-1.4.6zm6 4H10c-1.1 0-2-.9-2-2s.9-2 2-2h12c1.1 0 2 .9 2 2s-.9 2-2 2z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-scaledown">
+				<path d="M16.5 24h-1c-1.1 0-2-.9-2-2V10c0-1.1.9-2 2-2h1c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2zM8 16.5v-1c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v1c0 1.1-.9 2-2 2H10c-1.1 0-2-.9-2-2z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-scaleup">
+				<path d="M8 16.5v-1c0-1.1.9-2 2-2h12c1.1 0 2 .9 2 2v1c0 1.1-.9 2-2 2H10c-1.1 0-2-.9-2-2z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-link">
+				<path d="M17 22.5H8c-1.7 0-3-1.3-3-3v-4c0-1.7 1.3-3 3-3h2v3H9c-.6 0-1 .4-1 1v2c0 .6.4 1 1 1h7c.6 0 1-.4 1-1V15h3v4.5c0 1.7-1.3 3-3 3zm7-3h-2v-3h1c.6 0 1-.4 1-1v-2c0-.6-.4-1-1-1h-7c-.6 0-1 .4-1 1V17h-3v-4.5c0-1.7 1.3-3 3-3h9c1.7 0 3 1.3 3 3v4c0 1.7-1.3 3-3 3z" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-expand">
+				<path d="M10.5 7.5H13c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5h-2.5V13c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5v-2.5c0-1.7 1.3-3 3-3zm11 17H19c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5h2.5V19c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5v2.5c0 1.7-1.3 3-3 3zm3-14V13c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5v-2.5H19c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5h2.5c1.7 0 3 1.3 3 3zm-17 11V19c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5v2.5H13c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5h-2.5c-1.7 0-3-1.3-3-3z" />
+			</symbol>
+			<symbol viewBox="0 0 16 16" id="symbol-wait">
+				<circle fill="#929087" cx="8" cy="2" r="2" />
+				<circle fill="#C5C2BA" cx="8" cy="14" r="2" />
+				<circle fill="#ACAAA0" cx="2" cy="8" r="2" />
+				<circle fill="#79766C" cx="14" cy="8" r="2" />
+				<circle fill="#D2CFC6" cx="12.25" cy="12.25" r="2" />
+				<circle fill="#9F9C93" cx="3.75" cy="3.75" r="2" />
+				<circle fill="#B9B6AE" cx="3.75" cy="12.25" r="2" />
+				<circle fill="#868379" cx="12.25" cy="3.75" r="2" />
+			</symbol>
+			<symbol viewBox="0 0 32 32" id="symbol-arrow">
+				<path d="M16 4 L28 16 L22 16 L22 28 L10 28 L10 16 L4 16 Z"/>
+			</symbol>
+		</svg>
+	</div>
+	<a id="downloader" class="hidden"></a>
+</body>
+</html>

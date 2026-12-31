@@ -1,0 +1,36 @@
+{
+	"name": "mathbeat-composer",
+	"version": "1.0.0",
+	"description": "Player for math functions you can hear: a ball rolls along the graph, and its height is the pitch",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/wypiek/mathbeat.git"
+	},
+	"scripts": {
+		"build": "rollup -c",
+		"lint": "eslint src test",
+		"start": "rollup -c && node serve.mjs",
+		"test": "node --test test/*.test.mjs"
+	},
+	"devDependencies": {
+		"@eslint/js": "^9.15.0",
+		"@rollup/plugin-node-resolve": "^15.3.0",
+		"@rollup/plugin-terser": "^0.4.4",
+		"eslint": "^9.15.0",
+		"globals": "^15.12.0",
+		"rollup": "^4.27.3"
+	},
+	"dependencies": {
+		"@codemirror/autocomplete": "^6.18.6",
+		"@codemirror/commands": "^6.8.1",
+		"@codemirror/language": "^6.11.0",
+		"@codemirror/search": "^6.5.10",
+		"@codemirror/state": "^6.5.2",
+		"@codemirror/view": "^6.36.5",
+		"@lezer/highlight": "^1.2.1",
+		"pako": "^2.1.0"
+	}
+}
